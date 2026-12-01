@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SECRET SANTA – Reindirizzamento</title>
+    <script>
+      (function () {
+        var path = window.location.pathname;
+        var search = window.location.search || '';
+        if (/\/admin\/?$/.test(path)) {
+          var target = path.replace(/\/admin\/?$/, '/?view=admin');
+          window.location.replace(window.location.origin + target);
+        } else {
+          var segments = path.split('/').filter(Boolean);
+          var base = segments.length > 0 ? '/' + segments[0] + '/' : '/';
+          window.location.replace(window.location.origin + base + search);
+        }
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

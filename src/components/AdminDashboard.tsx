@@ -884,7 +884,13 @@ export function AdminDashboard({
                         const fullName = p.last_name
                           ? `${p.first_name} ${p.last_name}`
                           : p.first_name;
-                        const inviteUrl = `${window.location.origin}/?invite=${p.access_token}`;
+                        const inviteUrlObj = new URL(window.location.href);
+                        inviteUrlObj.pathname =
+                          inviteUrlObj.pathname.replace(/\/admin\/?$/, '/') || '/';
+                        inviteUrlObj.search = '';
+                        inviteUrlObj.hash = '';
+                        inviteUrlObj.searchParams.set('invite', p.access_token);
+                        const inviteUrl = inviteUrlObj.toString();
                         return (
                           <tr key={p.id} className="hover:bg-zinc-50/70">
                             <td className="px-5 py-3.5 font-medium text-zinc-900">

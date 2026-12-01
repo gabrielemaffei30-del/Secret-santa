@@ -29,10 +29,16 @@ const DEFAULT_PUBLIC_INFO: PublicEventInfo = {
   self_registered_name: null,
 };
 
+function getBasePathname(pathname: string): string {
+  const withoutAdmin = pathname.replace(/\/admin\/?$/, '/');
+  return withoutAdmin || '/';
+}
+
 function getInitialRoute(): AppRoute {
   const params = new URLSearchParams(window.location.search);
   if (params.get('invite')) return 'sorteggio';
-  if (params.get('view') === 'admin' || window.location.pathname === '/admin') return 'admin';
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '');
+  if (params.get('view') === 'admin' || normalizedPath.endsWith('/admin')) return 'admin';
   if (params.get('view') === 'sorteggio') return 'sorteggio';
   return 'home';
 }
@@ -111,12 +117,10 @@ export default function App() {
     const url = new URL(window.location.href);
     url.searchParams.delete('invite');
     url.searchParams.delete('view');
-    if (next === 'home') {
-      url.pathname = '/';
-    } else if (next === 'admin') {
-      url.pathname = '/admin';
-    } else {
-      url.pathname = '/';
+    url.pathname = getBasePathname(url.pathname);
+    if (next === 'admin') {
+      url.searchParams.set('view', 'admin');
+    } else if (next === 'sorteggio') {
       url.searchParams.set('view', 'sorteggio');
     }
     window.history.replaceState({}, '', url.toString());
