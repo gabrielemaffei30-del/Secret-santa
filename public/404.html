@@ -3,21 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SECRET SANTA – Reindirizzamento</title>
+    <title>SECRET SANTA – Pagina non trovata</title>
     <script>
       (function () {
         var path = window.location.pathname;
-        var search = window.location.search || '';
         if (/\/admin\/?$/.test(path)) {
           var target = path.replace(/\/admin\/?$/, '/?view=admin');
           window.location.replace(window.location.origin + target);
-        } else {
-          var segments = path.split('/').filter(Boolean);
-          var base = segments.length > 0 ? '/' + segments[0] + '/' : '/';
-          window.location.replace(window.location.origin + base + search);
         }
       })();
     </script>
   </head>
-  <body></body>
+  <body style="font-family: system-ui, sans-serif; background: #f4f7f5; color: #18181b; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; padding: 24px;">
+    <div style="background: #fff; border: 1px solid #e4e4e7; border-radius: 20px; padding: 32px; max-width: 420px; text-align: center;">
+      <h1 style="margin: 0 0 8px; font-size: 22px;">SECRET SANTA</h1>
+      <p style="margin: 0 0 20px; font-size: 14px; color: #52525b;">La pagina richiesta non è disponibile.</p>
+      <a href="./" style="display: inline-block; background: #166534; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;">Torna alla Home</a>
+    </div>
+  </body>
 </html>

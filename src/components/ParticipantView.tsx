@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { EyeOff, Gift, Heart, Lock, LogOut, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { formatAppError } from '../firebase';
 import {
   claimParticipantByCredentials,
   getMyParticipantState,
@@ -124,9 +125,10 @@ export function ParticipantView({
       .catch((err) => {
         if (!active) return;
         setLoginError(
-          err instanceof Error
-            ? err.message
-            : 'Il link personale non è valido o è stato sostituito da un nuovo sorteggio.'
+          formatAppError(
+            err,
+            'Il link personale non è valido o è stato sostituito da un nuovo sorteggio.'
+          )
         );
       })
       .finally(() => {
@@ -156,9 +158,9 @@ export function ParticipantView({
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Accesso non riuscito.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setLoginError(msg);
+      const raw = err instanceof Error ? err.message : '';
+      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+        setLoginError(formatAppError(err, 'Accesso non riuscito.'));
       }
     } finally {
       setLoggingIn(false);
@@ -184,9 +186,9 @@ export function ParticipantView({
         }
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Cambio account non riuscito.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setLoginError(msg);
+      const raw = err instanceof Error ? err.message : '';
+      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+        setLoginError(formatAppError(err, 'Cambio account non riuscito.'));
       }
     } finally {
       setLoggingIn(false);
@@ -204,7 +206,7 @@ export function ParticipantView({
       onUpdateParticipant({ ...participant, has_viewed_assignment: true });
     } catch (err) {
       setRevealError(
-        err instanceof Error ? err.message : 'Impossibile recuperare la tua assegnazione.'
+        formatAppError(err, 'Impossibile recuperare la tua assegnazione.')
       );
     } finally {
       setRevealing(false);
@@ -223,7 +225,7 @@ export function ParticipantView({
       setTimeout(() => setWishlistMessage(''), 3000);
     } catch (err) {
       setWishlistMessage(
-        err instanceof Error ? err.message : 'Errore nel salvataggio della wishlist.'
+        formatAppError(err, 'Errore nel salvataggio della wishlist.')
       );
     } finally {
       setWishlistSaving(false);

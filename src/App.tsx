@@ -99,8 +99,12 @@ export default function App() {
   const handleSignInWithGoogle = useCallback(async (): Promise<User | null> => {
     const result = await signInWithPopup(auth, googleProvider);
     setFirebaseUser(result.user);
-    const adminAllowed = await isCurrentUserAdmin(result.user);
-    setIsAdmin(adminAllowed);
+    try {
+      const adminAllowed = await isCurrentUserAdmin(result.user);
+      setIsAdmin(adminAllowed);
+    } catch {
+      setIsAdmin(false);
+    }
     return result.user;
   }, []);
 

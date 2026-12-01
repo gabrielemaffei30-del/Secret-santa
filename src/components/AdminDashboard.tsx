@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { formatAppError } from '../firebase';
 import {
   adminAddParticipant,
   adminDeleteParticipant,
@@ -136,7 +137,7 @@ export function AdminDashboard({
     } catch (err) {
       showToast(
         'err',
-        err instanceof Error ? err.message : 'Errore nel caricamento della dashboard.'
+        formatAppError(err, 'Errore nel caricamento della dashboard.')
       );
     } finally {
       setLoadingData(false);
@@ -165,7 +166,7 @@ export function AdminDashboard({
         if (!active) return;
         setIsAdmin(false);
         setAuthError(
-          err instanceof Error ? err.message : 'Impossibile verificare i permessi admin.'
+          formatAppError(err, 'Impossibile verificare i permessi admin.')
         );
       })
       .finally(() => {
@@ -183,9 +184,9 @@ export function AdminDashboard({
     try {
       await onSignInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Accesso Google non riuscito.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
+      const raw = err instanceof Error ? err.message : '';
+      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+        setAuthError(formatAppError(err, 'Accesso Google non riuscito.'));
       }
       setCheckingAdmin(false);
     }
@@ -198,9 +199,9 @@ export function AdminDashboard({
       await onSignOut();
       await onSignInWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Cambio account non riuscito.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError(msg);
+      const raw = err instanceof Error ? err.message : '';
+      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+        setAuthError(formatAppError(err, 'Cambio account non riuscito.'));
       }
       setCheckingAdmin(false);
     }
@@ -229,7 +230,7 @@ export function AdminDashboard({
       await fetchDashboard();
       onPublicInfoChanged();
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Impossibile aggiungere partecipante.');
+      showToast('err', formatAppError(err, 'Impossibile aggiungere partecipante.'));
     } finally {
       setAddingParticipant(false);
     }
@@ -242,7 +243,7 @@ export function AdminDashboard({
       await fetchDashboard();
       onPublicInfoChanged();
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Errore caricamento esempio.');
+      showToast('err', formatAppError(err, 'Errore caricamento esempio.'));
     }
   }
 
@@ -268,7 +269,7 @@ export function AdminDashboard({
       showToast('ok', 'Dati partecipante aggiornati.');
       await fetchDashboard();
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Errore modifica partecipante.');
+      showToast('err', formatAppError(err, 'Errore modifica partecipante.'));
     }
   }
 
@@ -346,7 +347,7 @@ export function AdminDashboard({
       await confirmState.action();
       setConfirmState((prev) => ({ ...prev, open: false }));
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Operazione non riuscita.');
+      showToast('err', formatAppError(err, 'Operazione non riuscita.'));
       setConfirmState((prev) => ({ ...prev, open: false }));
     } finally {
       setConfirmBusy(false);
@@ -370,7 +371,7 @@ export function AdminDashboard({
       );
       await fetchDashboard();
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Errore riassegnazione.');
+      showToast('err', formatAppError(err, 'Errore riassegnazione.'));
     }
   }
 
@@ -391,7 +392,7 @@ export function AdminDashboard({
       await fetchDashboard();
       onPublicInfoChanged();
     } catch (err) {
-      showToast('err', err instanceof Error ? err.message : 'Errore salvataggio impostazioni.');
+      showToast('err', formatAppError(err, 'Errore salvataggio impostazioni.'));
     } finally {
       setSavingSettings(false);
     }
