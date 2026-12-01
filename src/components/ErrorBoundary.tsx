@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { formatAppError } from '../utils/errorHandling';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -16,25 +17,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let message = 'Si è verificato un errore imprevisto durante il caricamento.';
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string };
-      if (parsed && typeof parsed.error === 'string') {
-        if (parsed.error.includes('Quota exceeded')) {
-          message =
-            'Limite giornaliero gratuito del database raggiunto. Riprova domani oppure aggiorna il piano del progetto Firebase.';
-        } else if (parsed.error.toLowerCase().includes('permission')) {
-          message = 'Permessi insufficienti per accedere a questa risorsa.';
-        } else {
-          message = parsed.error;
-        }
-      }
-    } catch {
-      if (error.message) {
-        message = error.message;
-      }
-    }
-    return { hasError: true, message };
+    return {
+      hasError: true,
+      message: formatAppError(
+        error,
+        'Si è verificato un errore imprevisto durante il caricamento.'
+      ),
+    };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -50,13 +39,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               Qualcosa è andato storto
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-zinc-600">{this.state.message}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="mt-6 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D]"
-            >
-              Ricarica la pagina
-            </button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14532D]"
+              >
+                Ricarica la pagina
+              </button>
+              <a
+                href="./"
+                className="rounded-xl border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
+              >
+                Torna alla Home
+              </a>
+            </div>
           </div>
         </div>
       );

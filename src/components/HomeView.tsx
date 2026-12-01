@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import { ArrowRight, CheckCircle2, ChevronDown, Gift, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { formatAppError } from '../firebase';
+import { formatAppError, isAuthPopupDismissedError } from '../firebase';
 import { registerSelfInFirestore } from '../services/firestoreService';
 import type { ParticipantSessionInfo, PublicEventInfo } from '../types';
 import { formatItalianDate } from '../utils/secretSanta';
@@ -130,8 +130,7 @@ export function HomeView({
       setWishlist('');
       onRegistered(res.session);
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      if (raw.includes('popup-closed-by-user') || raw.includes('cancelled-popup-request')) {
+      if (isAuthPopupDismissedError(err)) {
         setRegError('Accesso Google annullato. Riprova per completare la tua iscrizione.');
       } else {
         setRegError(formatAppError(err, 'Errore durante l’iscrizione.'));

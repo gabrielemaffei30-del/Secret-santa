@@ -70,39 +70,6 @@ async function testConnection() {
   }
 }
 
-export function formatAppError(err: unknown, fallback: string): string {
-  const raw = err instanceof Error ? err.message : String(err ?? '');
-  if (!raw) return fallback;
-
-  if (raw.includes('auth/unauthorized-domain')) {
-    const host = typeof window !== 'undefined' ? window.location.hostname : '';
-    return host
-      ? `Dominio "${host}" non ancora autorizzato in Firebase Authentication. Aggiungilo in Firebase Console → Authentication → Settings → Authorized domains.`
-      : 'Dominio non autorizzato in Firebase Authentication.';
-  }
-  if (raw.includes('auth/popup-blocked')) {
-    return 'Il browser ha bloccato la finestra di accesso Google. Consenti i popup e riprova.';
-  }
-  if (raw.includes('auth/network-request-failed')) {
-    return 'Errore di rete durante la connessione a Google/Firebase. Riprova tra poco.';
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as { error?: string };
-    if (parsed && typeof parsed.error === 'string') {
-      if (parsed.error.includes('Quota exceeded')) {
-        return 'Limite giornaliero gratuito del database raggiunto. Riprova domani oppure verifica il piano Firebase.';
-      }
-      if (parsed.error.toLowerCase().includes('permission')) {
-        return 'Permessi insufficienti per completare questa operazione su Firestore.';
-      }
-      return parsed.error;
-    }
-  } catch {
-    // Not JSON; fall through to raw message
-  }
-
-  return raw;
-}
+export { formatAppError, isAuthPopupDismissedError } from './utils/errorHandling';
 
 void testConnection();

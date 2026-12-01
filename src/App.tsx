@@ -1,17 +1,20 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { ShieldCheck } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
-import { AdminDashboard } from './components/AdminDashboard';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { HomeView } from './components/HomeView';
 import { ParticipantView } from './components/ParticipantView';
 import { SnowfallOverlay } from './components/SnowfallOverlay';
-import { auth, googleProvider } from './firebase';
+import { auth, formatAppError, googleProvider } from './firebase';
 import {
   fetchPublicEventInfo,
   getMyParticipantState,
   isCurrentUserAdmin,
 } from './services/firestoreService';
 import type { ParticipantSessionInfo, PublicEventInfo } from './types';
+
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((mod) => ({ default: mod.AdminDashboard }))
+);
 
 type AppRoute = 'home' | 'sorteggio' | 'admin';
 
@@ -60,8 +63,10 @@ export default function App() {
     null
   );
   const [isAdmin, setIsAdmin] = useState(false);
+  const [publicLoadError, setPublicLoadError] = useState<string | null>(null);
 
   const loadPublicAndParticipantState = useCallback(async (user: User | null) => {
+    setPublicLoadError(null);
     try {
       if (user && user.emailVerified) {
         const [myState, adminAllowed] = await Promise.all([
@@ -76,8 +81,10 @@ export default function App() {
       }
       const info = await fetchPublicEventInfo(user);
       setPublicInfo(info);
-    } catch {
-      // Keep fallback defaults if transient network glitch occurs
+    } catch (err) {
+      setPublicLoadError(
+        formatAppError(err, 'Impossibile caricare i dati dell’evento in questo momento.')
+      );
     } finally {
       setLoadingPublic(false);
     }
@@ -248,6 +255,23 @@ export default function App() {
       </header>
 
       <main className="relative z-20 min-h-[calc(100vh-136px)]">
+        {publicLoadError && (
+          <div className="mx-auto max-w-5xl px-5 pt-6 sm:px-6">
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm text-[#DC2626]"
+            >
+              <span>{publicLoadError}</span>
+              <button
+                type="button"
+                onClick={refreshPublicInfo}
+                className="rounded-xl bg-[#DC2626] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+              >
+                Riprova
+              </button>
+            </div>
+          </div>
+        )}
         {!authReady || loadingPublic ? (
           <div className="mx-auto max-w-5xl px-6 py-16">
             <div className="h-56 animate-pulse rounded-3xl border border-zinc-200 bg-white" />
@@ -284,12 +308,20 @@ export default function App() {
             onUpdateParticipant={(updated) => setParticipantSession(updated)}
           />
         ) : (
-          <AdminDashboard
-            firebaseUser={firebaseUser}
-            onSignInWithGoogle={handleSignInWithGoogle}
-            onSignOut={handleSignOut}
-            onPublicInfoChanged={refreshPublicInfo}
-          />
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-5xl px-6 py-16">
+                <div className="h-56 animate-pulse rounded-3xl border border-zinc-200 bg-white" />
+              </div>
+            }
+          >
+            <AdminDashboard
+              firebaseUser={firebaseUser}
+              onSignInWithGoogle={handleSignInWithGoogle}
+              onSignOut={handleSignOut}
+              onPublicInfoChanged={refreshPublicInfo}
+            />
+          </Suspense>
         )}
       </main>
 

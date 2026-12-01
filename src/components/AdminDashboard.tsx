@@ -1,5 +1,4 @@
 import type { User } from 'firebase/auth';
-import { jsPDF } from 'jspdf';
 import {
   Check,
   Download,
@@ -19,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { formatAppError } from '../firebase';
+import { formatAppError, isAuthPopupDismissedError } from '../firebase';
 import {
   adminAddParticipant,
   adminDeleteParticipant,
@@ -184,8 +183,7 @@ export function AdminDashboard({
     try {
       await onSignInWithGoogle();
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+      if (!isAuthPopupDismissedError(err)) {
         setAuthError(formatAppError(err, 'Accesso Google non riuscito.'));
       }
       setCheckingAdmin(false);
@@ -199,8 +197,7 @@ export function AdminDashboard({
       await onSignOut();
       await onSignInWithGoogle();
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+      if (!isAuthPopupDismissedError(err)) {
         setAuthError(formatAppError(err, 'Cambio account non riuscito.'));
       }
       setCheckingAdmin(false);
@@ -405,56 +402,61 @@ export function AdminDashboard({
     });
   }
 
-  function handleExportPdf() {
+  async function handleExportPdf() {
     if (!data || !data.settings.draw_completed) return;
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    try {
+      const { jsPDF } = await import('jspdf');
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(20);
-    doc.setTextColor(22, 101, 52);
-    doc.text('SECRET SANTA – Assegnazioni Ufficiali', 48, 56);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(82, 82, 91);
-    doc.text(
-      `Data scambio: ${data.settings.exchange_date || 'Da definire'}  |  Budget: €${data.settings.budget_min} - €${data.settings.budget_max}  |  Luogo: ${data.settings.location || 'Da definire'}`,
-      48,
-      76
-    );
-
-    let y = 112;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(24, 24, 27);
-    doc.text('Partecipante', 48, y);
-    doc.text('Persona Assegnata', 240, y);
-    doc.text('Stato Accesso', 430, y);
-
-    doc.setDrawColor(228, 228, 231);
-    doc.line(48, y + 6, 545, y + 6);
-    y += 26;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10.5);
-
-    for (const row of data.assignments) {
-      if (y > 760) {
-        doc.addPage();
-        y = 56;
-      }
-      doc.setTextColor(28, 25, 23);
-      doc.text(row.participant_name, 48, y);
       doc.setFont('helvetica', 'bold');
-      doc.text(row.recipient_name, 240, y);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(87, 83, 78);
-      doc.text(row.has_viewed_assignment ? 'Visualizzato' : 'Non visualizzato', 430, y);
-      doc.line(48, y + 8, 545, y + 8);
-      y += 26;
-    }
+      doc.setFontSize(20);
+      doc.setTextColor(22, 101, 52);
+      doc.text('SECRET SANTA – Assegnazioni Ufficiali', 48, 56);
 
-    doc.save('secret-santa-assegnazioni.pdf');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(82, 82, 91);
+      doc.text(
+        `Data scambio: ${data.settings.exchange_date || 'Da definire'}  |  Budget: €${data.settings.budget_min} - €${data.settings.budget_max}  |  Luogo: ${data.settings.location || 'Da definire'}`,
+        48,
+        76
+      );
+
+      let y = 112;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(24, 24, 27);
+      doc.text('Partecipante', 48, y);
+      doc.text('Persona Assegnata', 240, y);
+      doc.text('Stato Accesso', 430, y);
+
+      doc.setDrawColor(228, 228, 231);
+      doc.line(48, y + 6, 545, y + 6);
+      y += 26;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10.5);
+
+      for (const row of data.assignments) {
+        if (y > 760) {
+          doc.addPage();
+          y = 56;
+        }
+        doc.setTextColor(28, 25, 23);
+        doc.text(row.participant_name, 48, y);
+        doc.setFont('helvetica', 'bold');
+        doc.text(row.recipient_name, 240, y);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(87, 83, 78);
+        doc.text(row.has_viewed_assignment ? 'Visualizzato' : 'Non visualizzato', 430, y);
+        doc.line(48, y + 8, 545, y + 8);
+        y += 26;
+      }
+
+      doc.save('secret-santa-assegnazioni.pdf');
+    } catch (err) {
+      showToast('err', formatAppError(err, 'Impossibile generare il PDF.'));
+    }
   }
 
   // AUTH GATE (Firebase Google Sign-In)

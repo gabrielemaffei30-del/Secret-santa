@@ -2,7 +2,7 @@ import type { User } from 'firebase/auth';
 import { EyeOff, Gift, Heart, Lock, LogOut, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { formatAppError } from '../firebase';
+import { formatAppError, isAuthPopupDismissedError } from '../firebase';
 import {
   claimParticipantByCredentials,
   getMyParticipantState,
@@ -158,8 +158,7 @@ export function ParticipantView({
         }
       }
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+      if (!isAuthPopupDismissedError(err)) {
         setLoginError(formatAppError(err, 'Accesso non riuscito.'));
       }
     } finally {
@@ -186,8 +185,7 @@ export function ParticipantView({
         }
       }
     } catch (err) {
-      const raw = err instanceof Error ? err.message : '';
-      if (!raw.includes('popup-closed-by-user') && !raw.includes('cancelled-popup-request')) {
+      if (!isAuthPopupDismissedError(err)) {
         setLoginError(formatAppError(err, 'Cambio account non riuscito.'));
       }
     } finally {
