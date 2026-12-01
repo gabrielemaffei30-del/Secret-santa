@@ -1,0 +1,380 @@
+{
+  "entities": {
+    "ConnectionCheck": {
+      "title": "ConnectionCheck",
+      "description": "Connectivity probe document used on app startup.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "Whether connectivity succeeded."
+        }
+      }
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly authorized administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified administrator email."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "addedAt"]
+    },
+    "PublicEvent": {
+      "title": "PublicEvent",
+      "description": "Publicly visible Secret Santa event configuration and draw status.",
+      "type": "object",
+      "properties": {
+        "budget_min": {
+          "type": "number",
+          "description": "Minimum gift budget in EUR."
+        },
+        "budget_max": {
+          "type": "number",
+          "description": "Maximum gift budget in EUR."
+        },
+        "exchange_date": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Scheduled exchange date (YYYY-MM-DD)."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Location of the gift exchange."
+        },
+        "rules": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Group rules."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Additional organizer notes."
+        },
+        "registrations_open": {
+          "type": "boolean",
+          "description": "Whether public self-registration is currently open."
+        },
+        "draw_completed": {
+          "type": "boolean",
+          "description": "Whether the Secret Santa draw has been completed."
+        },
+        "draw_date": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp when the draw ran."
+        },
+        "draw_epoch": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique epoch identifier for the current draw cycle."
+        },
+        "participant_count": {
+          "type": "integer",
+          "description": "Total number of registered participants."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "budget_min",
+        "budget_max",
+        "exchange_date",
+        "location",
+        "rules",
+        "notes",
+        "registrations_open",
+        "draw_completed",
+        "draw_epoch",
+        "participant_count",
+        "updatedAt"
+      ]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Core non-PII participant identity and draw view status.",
+      "type": "object",
+      "properties": {
+        "first_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Participant first name."
+        },
+        "last_name": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional participant last name."
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional participant username."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the participant who owns this record, or null."
+        },
+        "has_viewed_assignment": {
+          "type": "boolean",
+          "description": "Whether the participant has revealed their recipient."
+        },
+        "last_viewed_at": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp when the assignment was last revealed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "first_name",
+        "last_name",
+        "username",
+        "ownerUid",
+        "has_viewed_assignment",
+        "last_viewed_at",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ParticipantPrivate": {
+      "title": "ParticipantPrivate",
+      "description": "Isolated PII and secret personal credentials for a participant.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional participant email (PII)."
+        },
+        "personal_code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "description": "Secret personal access code."
+        },
+        "access_token": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Secret personal invite link token."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owning participant, or null."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "email",
+        "personal_code",
+        "access_token",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "ParticipantWishlist": {
+      "title": "ParticipantWishlist",
+      "description": "Participant gift wishlist readable only by the participant, their assigned giver, or admin.",
+      "type": "object",
+      "properties": {
+        "wishlist": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Free-text gift ideas."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": ["wishlist", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Secret Santa assignment strictly readable only by the giver or admin.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the gift giver."
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display name of the gift giver."
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the gift recipient (must not equal participantId)."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display name of the gift recipient."
+        },
+        "recipientUsername": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional username of the recipient."
+        },
+        "drawDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "ISO timestamp when this assignment was drawn."
+        },
+        "drawEpoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Draw epoch matching the active PublicEvent."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": [
+        "participantId",
+        "participantName",
+        "recipientId",
+        "recipientName",
+        "recipientUsername",
+        "drawDate",
+        "drawEpoch",
+        "updatedAt"
+      ]
+    },
+    "UserLink": {
+      "title": "UserLink",
+      "description": "Maps a verified Firebase Auth UID to its claimed participant document ID.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Linked participant document ID."
+        },
+        "claimKey": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Hashed claim token used to bind manual participants, or null."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        }
+      },
+      "required": ["participantId", "claimKey", "updatedAt"]
+    },
+    "ClaimToken": {
+      "title": "ClaimToken",
+      "description": "Unenumerable SHA-256 lookup token for claiming a manually created participant slot.",
+      "type": "object",
+      "properties": {
+        "participantId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target participant document ID."
+        },
+        "claimedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID that claimed this token, or null."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of update."
+        }
+      },
+      "required": ["participantId", "claimedByUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionCheck" },
+      "description": "Startup Firestore connection verification document."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/publicEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/PublicEvent" },
+      "description": "Publicly readable event settings and counts."
+    },
+    "/participants/{participantId}": {
+      "schema": { "$ref": "#/entities/Participant" },
+      "description": "Registered Secret Santa participants (no PII or secret codes)."
+    },
+    "/participants/{participantId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ParticipantPrivate" },
+      "description": "Private PII and secret code/token subcollection."
+    },
+    "/wishlists/{participantId}": {
+      "schema": { "$ref": "#/entities/ParticipantWishlist" },
+      "description": "Participant gift wishlists."
+    },
+    "/assignments/{participantId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Secret Santa giver-to-recipient assignments."
+    },
+    "/userLinks/{uid}": {
+      "schema": { "$ref": "#/entities/UserLink" },
+      "description": "Mapping from verified Firebase UID to participant ID."
+    },
+    "/claimTokens/{tokenHash}": {
+      "schema": { "$ref": "#/entities/ClaimToken" },
+      "description": "Unenumerable SHA-256 claim tokens for manual invites/codes."
+    }
+  }
+}

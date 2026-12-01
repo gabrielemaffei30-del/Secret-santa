@@ -1,0 +1,482 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================
+    // Global Hardened Primitives
+    // =========================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'gabrielemaffei30@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================
+    // Validation Blueprints
+    // =========================================================
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedAt']) &&
+             data.keys().hasOnly(['email', 'addedAt']) &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 160 &&
+             data.addedAt == request.time;
+    }
+
+    function isValidPublicEvent(data) {
+      return data.keys().hasAll([
+               'budget_min',
+               'budget_max',
+               'exchange_date',
+               'location',
+               'rules',
+               'notes',
+               'registrations_open',
+               'draw_completed',
+               'draw_date',
+               'draw_epoch',
+               'participant_count',
+               'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'budget_min',
+               'budget_max',
+               'exchange_date',
+               'location',
+               'rules',
+               'notes',
+               'registrations_open',
+               'draw_completed',
+               'draw_date',
+               'draw_epoch',
+               'participant_count',
+               'updatedAt'
+             ]) &&
+             data.budget_min is number &&
+             data.budget_min >= 0 &&
+             data.budget_max is number &&
+             data.budget_max >= data.budget_min &&
+             data.exchange_date is string &&
+             data.exchange_date.size() <= 32 &&
+             data.location is string &&
+             data.location.size() <= 200 &&
+             data.rules is string &&
+             data.rules.size() <= 2000 &&
+             data.notes is string &&
+             data.notes.size() <= 1000 &&
+             data.registrations_open is bool &&
+             data.draw_completed is bool &&
+             (data.draw_date == null || (data.draw_date is string && data.draw_date.size() <= 64)) &&
+             data.draw_epoch is string &&
+             data.draw_epoch.size() >= 1 &&
+             data.draw_epoch.size() <= 64 &&
+             data.draw_epoch.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.participant_count is int &&
+             data.participant_count >= 0 &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidParticipant(data) {
+      return data.keys().hasAll([
+               'first_name',
+               'last_name',
+               'username',
+               'ownerUid',
+               'has_viewed_assignment',
+               'last_viewed_at',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'first_name',
+               'last_name',
+               'username',
+               'ownerUid',
+               'has_viewed_assignment',
+               'last_viewed_at',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.first_name is string &&
+             data.first_name.size() >= 1 &&
+             data.first_name.size() <= 80 &&
+             data.last_name is string &&
+             data.last_name.size() <= 80 &&
+             data.username is string &&
+             data.username.size() <= 60 &&
+             (data.ownerUid == null || (
+               data.ownerUid is string &&
+               data.ownerUid.size() >= 1 &&
+               data.ownerUid.size() <= 128 &&
+               data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+             )) &&
+             data.has_viewed_assignment is bool &&
+             (data.last_viewed_at == null || (data.last_viewed_at is string && data.last_viewed_at.size() <= 64)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidParticipantPrivate(data) {
+      return data.keys().hasAll([
+               'email',
+               'personal_code',
+               'access_token',
+               'ownerUid',
+               'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'email',
+               'personal_code',
+               'access_token',
+               'ownerUid',
+               'updatedAt'
+             ]) &&
+             data.email is string &&
+             data.email.size() <= 160 &&
+             data.personal_code is string &&
+             data.personal_code.size() >= 4 &&
+             data.personal_code.size() <= 32 &&
+             data.access_token is string &&
+             data.access_token.size() >= 16 &&
+             data.access_token.size() <= 128 &&
+             (data.ownerUid == null || (
+               data.ownerUid is string &&
+               data.ownerUid.size() >= 1 &&
+               data.ownerUid.size() <= 128 &&
+               data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
+             )) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidWishlist(data) {
+      return data.keys().hasAll(['wishlist', 'updatedAt']) &&
+             data.keys().hasOnly(['wishlist', 'updatedAt']) &&
+             data.wishlist is string &&
+             data.wishlist.size() <= 1500 &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidAssignment(data, docId) {
+      return data.keys().hasAll([
+               'participantId',
+               'participantName',
+               'recipientId',
+               'recipientName',
+               'recipientUsername',
+               'drawDate',
+               'drawEpoch',
+               'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'participantId',
+               'participantName',
+               'recipientId',
+               'recipientName',
+               'recipientUsername',
+               'drawDate',
+               'drawEpoch',
+               'updatedAt'
+             ]) &&
+             data.participantId is string &&
+             data.participantId == docId &&
+             data.participantId.size() >= 1 &&
+             data.participantId.size() <= 128 &&
+             data.participantId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.participantName is string &&
+             data.participantName.size() >= 1 &&
+             data.participantName.size() <= 160 &&
+             data.recipientId is string &&
+             data.recipientId != data.participantId &&
+             data.recipientId.size() >= 1 &&
+             data.recipientId.size() <= 128 &&
+             data.recipientId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.recipientName is string &&
+             data.recipientName.size() >= 1 &&
+             data.recipientName.size() <= 160 &&
+             data.recipientUsername is string &&
+             data.recipientUsername.size() <= 60 &&
+             data.drawDate is string &&
+             data.drawDate.size() >= 1 &&
+             data.drawDate.size() <= 64 &&
+             data.drawEpoch is string &&
+             data.drawEpoch.size() >= 1 &&
+             data.drawEpoch.size() <= 64 &&
+             data.drawEpoch.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidUserLink(data) {
+      return data.keys().hasAll(['participantId', 'claimKey', 'updatedAt']) &&
+             data.keys().hasOnly(['participantId', 'claimKey', 'updatedAt']) &&
+             data.participantId is string &&
+             data.participantId.size() >= 1 &&
+             data.participantId.size() <= 128 &&
+             data.participantId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             (data.claimKey == null || (
+               data.claimKey is string &&
+               data.claimKey.size() >= 16 &&
+               data.claimKey.size() <= 128 &&
+               data.claimKey.matches('^[a-zA-Z0-9_\\-]+$')
+             )) &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidClaimToken(data) {
+      return data.keys().hasAll(['participantId', 'claimedByUid', 'updatedAt']) &&
+             data.keys().hasOnly(['participantId', 'claimedByUid', 'updatedAt']) &&
+             data.participantId is string &&
+             data.participantId.size() >= 1 &&
+             data.participantId.size() <= 128 &&
+             data.participantId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             (data.claimedByUid == null || (
+               data.claimedByUid is string &&
+               data.claimedByUid.size() >= 1 &&
+               data.claimedByUid.size() <= 128 &&
+               data.claimedByUid.matches('^[a-zA-Z0-9_\\-]+$')
+             )) &&
+             data.updatedAt == request.time;
+    }
+
+    // =========================================================
+    // Collection Rules
+    // =========================================================
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create, update: if isBootstrappedAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    match /publicEvents/{eventId} {
+      allow get: if isValidId(eventId) && eventId == 'main';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(eventId) && eventId == 'main' && isValidPublicEvent(incoming());
+      allow update: if isValidId(eventId) &&
+                       eventId == 'main' &&
+                       isValidPublicEvent(incoming()) && (
+                         isAdmin() || (
+                           isVerifiedUser() &&
+                           existing().registrations_open == true &&
+                           existing().draw_completed == false &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['participant_count', 'updatedAt']) &&
+                           incoming().participant_count == existing().participant_count + 1 &&
+                           !exists(/databases/$(database)/documents/participants/$(request.auth.uid)) &&
+                           existsAfter(/databases/$(database)/documents/participants/$(request.auth.uid))
+                         )
+                       );
+      allow delete: if false;
+    }
+
+    match /participants/{participantId} {
+      allow get: if isValidId(participantId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(participantId) &&
+                       isValidParticipant(incoming()) &&
+                       incoming().createdAt == request.time && (
+                         isAdmin() || (
+                           isVerifiedUser() &&
+                           participantId == request.auth.uid &&
+                           incoming().ownerUid == request.auth.uid &&
+                           incoming().has_viewed_assignment == false &&
+                           incoming().last_viewed_at == null && (
+                             !exists(/databases/$(database)/documents/publicEvents/main) || (
+                               get(/databases/$(database)/documents/publicEvents/main).data.registrations_open == true &&
+                               get(/databases/$(database)/documents/publicEvents/main).data.draw_completed == false
+                             )
+                           )
+                         )
+                       );
+      allow update: if isValidId(participantId) &&
+                       isValidParticipant(incoming()) &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() || (
+                           isVerifiedUser() && (
+                             (
+                               existing().ownerUid == request.auth.uid &&
+                               incoming().ownerUid == existing().ownerUid &&
+                               incoming().diff(existing()).affectedKeys().hasOnly(['has_viewed_assignment', 'last_viewed_at', 'updatedAt']) &&
+                               incoming().has_viewed_assignment == true
+                             ) || (
+                               existing().ownerUid == null &&
+                               incoming().ownerUid == request.auth.uid &&
+                               incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'updatedAt']) &&
+                               getAfter(/databases/$(database)/documents/userLinks/$(request.auth.uid)).data.participantId == participantId
+                             )
+                           )
+                         )
+                       );
+      allow delete: if isValidId(participantId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(participantId) &&
+                      isValidId(docId) &&
+                      docId == 'secret' && (
+                        isAdmin() || (
+                          isVerifiedUser() && (
+                            participantId == request.auth.uid ||
+                            get(/databases/$(database)/documents/participants/$(participantId)).data.ownerUid == request.auth.uid
+                          )
+                        )
+                      );
+        allow list: if isAdmin();
+        allow create: if isValidId(participantId) &&
+                         isValidId(docId) &&
+                         docId == 'secret' &&
+                         isValidParticipantPrivate(incoming()) && (
+                           isAdmin() || (
+                             isVerifiedUser() &&
+                             participantId == request.auth.uid &&
+                             incoming().ownerUid == request.auth.uid &&
+                             existsAfter(/databases/$(database)/documents/participants/$(participantId))
+                           )
+                         );
+        allow update: if isValidId(participantId) &&
+                         isValidId(docId) &&
+                         docId == 'secret' &&
+                         isValidParticipantPrivate(incoming()) &&
+                         isAdmin();
+        allow delete: if isValidId(participantId) && isValidId(docId) && isAdmin();
+      }
+    }
+
+    match /wishlists/{participantId} {
+      function isMyWishlist() {
+        return isVerifiedUser() && (
+          participantId == request.auth.uid || (
+            exists(/databases/$(database)/documents/userLinks/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/userLinks/$(request.auth.uid)).data.participantId == participantId
+          )
+        );
+      }
+
+      function isAssignedRecipientWishlist() {
+        return isVerifiedUser() && (
+          (
+            exists(/databases/$(database)/documents/assignments/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/assignments/$(request.auth.uid)).data.recipientId == participantId
+          ) || (
+            exists(/databases/$(database)/documents/userLinks/$(request.auth.uid)) &&
+            exists(/databases/$(database)/documents/assignments/$(get(/databases/$(database)/documents/userLinks/$(request.auth.uid)).data.participantId)) &&
+            get(/databases/$(database)/documents/assignments/$(get(/databases/$(database)/documents/userLinks/$(request.auth.uid)).data.participantId)).data.recipientId == participantId
+          )
+        );
+      }
+
+      allow get: if isValidId(participantId) && (isAdmin() || isMyWishlist() || isAssignedRecipientWishlist());
+      allow list: if isAdmin();
+      allow create: if isValidId(participantId) &&
+                       isValidWishlist(incoming()) && (
+                         isAdmin() || (
+                           isVerifiedUser() &&
+                           participantId == request.auth.uid &&
+                           existsAfter(/databases/$(database)/documents/participants/$(participantId))
+                         )
+                       );
+      allow update: if isValidId(participantId) &&
+                       isValidWishlist(incoming()) && (
+                         isAdmin() || (
+                           isMyWishlist() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['wishlist', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isValidId(participantId) && isAdmin();
+    }
+
+    match /assignments/{participantId} {
+      allow get: if isValidId(participantId) && (
+        isAdmin() || (
+          isVerifiedUser() && (
+            participantId == request.auth.uid || (
+              exists(/databases/$(database)/documents/userLinks/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/userLinks/$(request.auth.uid)).data.participantId == participantId
+            )
+          )
+        )
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+                               isValidId(participantId) &&
+                               isValidAssignment(incoming(), participantId);
+      allow delete: if isAdmin() && isValidId(participantId);
+    }
+
+    match /userLinks/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+                       isValidUserLink(incoming()) && (
+                         isAdmin() || (
+                           isVerifiedUser() &&
+                           uid == request.auth.uid && (
+                             (
+                               incoming().participantId == uid &&
+                               incoming().claimKey == null &&
+                               existsAfter(/databases/$(database)/documents/participants/$(uid))
+                             ) || (
+                               incoming().claimKey is string &&
+                               incoming().claimKey.size() >= 16 &&
+                               getAfter(/databases/$(database)/documents/claimTokens/$(incoming().claimKey)).data.claimedByUid == uid &&
+                               getAfter(/databases/$(database)/documents/claimTokens/$(incoming().claimKey)).data.participantId == incoming().participantId
+                             )
+                           )
+                         )
+                       );
+      allow update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /claimTokens/{tokenHash} {
+      allow get: if isValidId(tokenHash) && (isAdmin() || isVerifiedUser());
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(tokenHash) && isValidClaimToken(incoming());
+      allow update: if isValidId(tokenHash) &&
+                       isValidClaimToken(incoming()) && (
+                         isAdmin() || (
+                           isVerifiedUser() &&
+                           existing().claimedByUid == null &&
+                           incoming().claimedByUid == request.auth.uid &&
+                           incoming().participantId == existing().participantId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['claimedByUid', 'updatedAt']) &&
+                           !exists(/databases/$(database)/documents/userLinks/$(request.auth.uid)) &&
+                           existsAfter(/databases/$(database)/documents/userLinks/$(request.auth.uid))
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(tokenHash);
+    }
+  }
+}

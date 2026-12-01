@@ -1,0 +1,6 @@
+{
+  "name": "SECRET SANTA",
+  "description": "Piattaforma moderna e sicura per organizzare il Secret Santa – Il Regalo Segreto con sorteggio automatico, codici personali e dashboard amministratore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
