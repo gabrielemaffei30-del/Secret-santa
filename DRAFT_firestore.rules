@@ -30,7 +30,12 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'gabrielemaffei30@gmail.com';
+      return isVerifiedUser() &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() in [
+               'gabrielemaffei30@gmail.com',
+               'epifania.pasquale@panettipitagora.edu.it'
+             ];
     }
 
     function isAdmin() {

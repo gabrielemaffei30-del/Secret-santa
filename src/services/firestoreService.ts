@@ -31,7 +31,8 @@ import {
   verifyDerangementInvariants,
 } from '../utils/secretSanta';
 
-const BOOTSTRAPPED_ADMIN_EMAIL = 'gabrielemaffei30@gmail.com';
+import { isBootstrappedAdminUser } from '../utils/adminAuth';
+
 const PUBLIC_EVENT_DOC_PATH = 'publicEvents/main';
 
 const DEFAULT_SETTINGS: AdminSettings = {
@@ -224,7 +225,7 @@ function mapDocToSettings(data: Record<string, unknown> | undefined): AdminSetti
 // ==========================================
 export async function isCurrentUserAdmin(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
-  if (user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL) {
+  if (isBootstrappedAdminUser(user.email, user.emailVerified)) {
     return true;
   }
   try {
